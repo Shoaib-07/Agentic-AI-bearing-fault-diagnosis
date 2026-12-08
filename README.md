@@ -1,8 +1,4 @@
-## V8 dashboard corrections
-
-The dashboard uses ML and Agentic AI terminology, removes filename/known-label input, distinguishes model validation from unlabeled upload prediction, automatically computes SHAP and LIME for a representative window, computes within-recording Envelope RMS trend, and builds a session-local history across analyzed recordings. Historical trend requires multiple recordings and does not represent a continuous sensor stream. See `IMPLEMENTATION_REPORT_V8.md`.
-
-# Agentic AI Bearing Fault Diagnosis — Clean Research Release
+# Agentic AI Bearing Fault Diagnosis
 
 This release contains the production research prototype for **agentic bearing fault diagnosis** using deterministic ML/physics tools plus an Ollama LLM diagnostic reasoner and planner.
 
@@ -97,18 +93,6 @@ The application follows **Data → Machine Learning (ML) → Agentic AI**. The M
 See [`XAI_AND_DATA_POLICY.md`](XAI_AND_DATA_POLICY.md) for the full architecture, interpretation safeguards, train-only grouped cross-validation methodology, installation and run instructions.
 
 **Test-data boundary:** `test_data/` is included unchanged for the user's independent evaluation. Development, training, explainability references and default tests use `train_data/` only. Test-data integration tests are skipped unless explicitly enabled with `RUN_EXTERNAL_TEST_DATA=1`.
-
-
-## V7 dashboard update
-
-The dashboard now provides separate **Operator View** and **Engineer / Researcher View** workspaces. Operator View includes the uploaded waveform, machine status, recommended action, current-recording window trend, and session-local historical trend across uploaded recordings (CSV export). Engineer / Researcher View retains model validation, SHAP, LIME, detailed evidence, LLM diagnosis, knowledge graph, investigation trace, RCA, and metadata.
-
-See [`IMPLEMENTATION_REPORT_V7.md`](IMPLEMENTATION_REPORT_V7.md) for the exact changes, multi-recording checks, automated test results, and environment limitations. Historical trend rows are session-local; continuous live sensor ingestion and persistent historian integration are not part of this file-upload release.
-
-## V9 update
-
-V9 adds persistent local history and case-specific knowledge-graph construction. See `IMPLEMENTATION_REPORT_V9.md` for implementation details and verification results. Historical observations are saved in `diagnostic_history.json` after successful analyses; the file is local to this project folder.
-
 
 
 Evaluation metrics are **recording-level**: the model's aggregated prediction for each recording is compared with the independently supplied label. The mode reports accuracy, macro and weighted precision/recall/F1, confusion matrix, per-class metrics, and recording-level predictions. Unlabeled recordings remain diagnostic-only and cannot produce accuracy metrics.
