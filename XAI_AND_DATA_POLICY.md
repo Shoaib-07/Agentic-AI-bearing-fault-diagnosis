@@ -1,79 +1,75 @@
-# Explainable Agentic Bearing Diagnosis — XAI and Data Policy
+Explainable AI and Data Policy
 
-## Data boundary (mandatory)
+1. Explainable AI
 
-Development, model validation, SHAP backgrounds, LIME backgrounds, healthy-reference trends, and regression tests in this release use **`train_data/` only**.
+The system uses SHAP and LIME to interpret machine learning predictions for bearing fault diagnosis.
 
-- `test_data/` is retained in the release archive unchanged for the user's independent evaluation.
-- The development scripts in `scripts/` do not read `test_data/`.
-- Tests that require `test_data/` are skipped by default. They can only be opted into deliberately with `RUN_EXTERNAL_TEST_DATA=1`; do not set this variable until the user is ready to perform their independent test.
-- The app does not automatically open the project's `test_data/` directory. A recording is processed only when a user explicitly uploads it.
+SHAP
 
-## Data → Machine Learning (ML) → Agentic AI
+SHAP estimates the contribution of individual input features to a model prediction.
 
-1. **Data layer:** validates the uploaded MATLAB vibration recording, extracts windows and five engineered features.
-2. **Machine Learning (ML):** applies the existing frozen LightGBM model and scaler to all windows; returns per-window predictions and mean window-level probabilities for the recording.
-3. **Explainability tools owned by Machine Learning (ML):**
-   - SHAP TreeExplainer: local attribution for the selected window and predicted-class global importance estimated from a train-only reference sample.
-   - LIME TabularExplainer: local explanation for the selected window, using train-only reference windows. If the optional `lime` package is unavailable, a documented perturbation/kernel-weighted Ridge local-surrogate fallback is used.
-   - Parameter trend: plots an influential engineered feature over time and compares it with the available healthy `train_data/` reference distribution.
-4. **Agentic AI:** receives tool evidence and dynamically chooses whether to request SHAP, LIME, trend analysis, or continue with physics/fusion/diagnostic reasoning/RCA. XAI does not change the ML prediction.
-5. **Operator dashboard:** presents the ML result first, followed by the AAI investigation, evidence trace, root-cause hypotheses and operator checks.
+It helps identify which features increase or decrease the predicted class output.
 
-## Feature and class names
+LIME
 
-The current model has five engineered inputs:
+LIME builds a locally interpretable approximation of the model around a particular input.
 
-- `Envelope_RMS`
-- `Dominant_Frequency_Hz`
-- `Kurtosis`
-- `Spectral_Centroid_Hz`
-- `Peak_Magnitude`
+It helps explain the model's behavior for an individual prediction.
 
-Dashboard IDs preserve the existing internal labels:
+2. Interpretation of Feature Importance
 
-- `F0` = `Healthy`
-- `F1` = `InnerRaceFault`
-- `F2` = `OuterRaceFault`
+The project uses the following diagnostic features:
 
-These are engineered signal features, not raw sensor tags such as X1–X15. The current dataset does not establish X13 or other unrecorded parameters.
+- Envelope RMS
+- Dominant Frequency
+- Kurtosis
+- Spectral Centroid
+- Peak Magnitude
 
-## Train-only evaluation methodology
+These features describe different vibration signal characteristics.
 
-Run:
+A high feature contribution indicates that the feature influenced the model prediction. It does not prove that the feature physically caused the bearing fault.
 
-```bash
-python scripts/build_train_only_evaluation.py
-```
+3. Evidence Hierarchy
 
-The script extracts windows from the 14 `.mat` recordings in `train_data/`, then performs **Leave-One-Recording-Out cross-validation**. All overlapping windows from a recording stay in the same fold. A fresh scaler and LightGBM model are fitted on the other training recordings in each fold. Metrics are aggregated at recording level, so each recording contributes one case-level prediction.
+The diagnostic system distinguishes between:
 
-Generated files are saved in `artifacts/train_only/`:
+1. ML Evidence: Predicted class and probability distribution.
+2. XAI Evidence: SHAP and LIME feature contributions.
+3. Signal Evidence: Measured vibration characteristics and extracted features.
+4. Physics-Based Evidence: Bearing fault-frequency patterns and mechanical interpretation.
+5. Root-Cause Hypotheses: Possible physical explanations supported by the available evidence.
 
-- `train_only_features.csv`
-- `train_only_oof_predictions.csv`
-- `grouped_cv_metrics.json`
+Physical root causes require appropriate engineering verification.
 
-The generated metrics are internal train-only cross-validation estimates, not external test-set performance. They must not be described as test accuracy.
+4. Dataset Reference
 
-## Interpretation safeguards
+The project uses vibration recordings obtained from the following external source:
 
-- The mean of per-window probabilities is not a calibrated recording-level probability.
-- A single unlabeled recording has no measurable accuracy, precision, recall or F1. The optional dashboard ground-truth selector is only for a label independently known by the user.
-- SHAP and LIME explain model behaviour; they do not prove that a feature physically caused a bearing defect.
-- LIME is local. The fault-to-parameter table aggregates several local LIME explanations from train-only examples; it is a reference pattern, not a global LIME explanation or causal rule.
-- Trend deviations are relative to the healthy training recordings available in this dataset. The tool attempts to match operating load and rotational speed; if no matching healthy reference exists, it warns that the comparison may be confounded. These are not validated industrial alarm thresholds.
-- Physical root causes such as misalignment, lubrication failure, contamination, overload or installation problems require independent measurements or inspection. They must not be inferred solely from feature attribution.
+Dataset: Rolling Element Bearing Fault Diagnosis Data
 
-## Install and run (Windows)
+Provider: MathWorks
 
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python scripts/build_train_only_evaluation.py
-streamlit run dashboard/app.py
-```
+Source: https://github.com/mathworks/RollingElementBearingFaultDiagnosis-Data
 
-Install and start Ollama separately, then pull the model configured in the sidebar (default `qwen3:4b`) if you want LLM-driven dynamic tool selection. Without Ollama, the deterministic safety fallback remains available, but the Agentic AI will not be making live LLM planning decisions.
+Original dataset files are not included in this repository. Users should access the dataset from its original source and follow its applicable licence, citation, and usage conditions.
+
+5. Data Handling
+
+- The dashboard accepts one MATLAB ".mat" recording at a time.
+- Original research dataset recordings are not distributed through this repository.
+- Users should not upload confidential or personally identifiable data.
+- Local diagnostic history and generated outputs should be managed carefully.
+- API keys, credentials, and private configuration values must not be committed to GitHub.
+
+6. Ground Truth and Performance Metrics
+
+The diagnostic workflow does not infer ground-truth labels from filenames.
+
+For an unlabeled recording, the system can report predictions and probability distributions, but cannot calculate genuine Accuracy, Precision, Recall, F1-score, or a Confusion Matrix for that recording without independently verified labels.
+
+7. Responsible Interpretation
+
+SHAP and LIME explain model behavior; they do not establish physical causation.
+
+Likewise, LLM-generated reasoning and root-cause hypotheses must be grounded in available diagnostic evidence and independently verified before operational decisions.
