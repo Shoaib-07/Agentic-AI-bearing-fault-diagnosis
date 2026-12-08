@@ -1,102 +1,141 @@
-# Agentic AI Bearing Fault Diagnosis
+Agentic AI-Based Bearing Fault Diagnosis
 
-This release contains the production research prototype for **agentic bearing fault diagnosis** using deterministic ML/physics tools plus an Ollama LLM diagnostic reasoner and planner.
+An Agentic AI-based bearing fault diagnosis system integrating LightGBM, vibration signal processing, Explainable AI (SHAP and LIME), physics-based evidence, and LLM reasoning to identify bearing faults, investigate diagnostic evidence, and recommend maintenance actions through an interactive dashboard.
 
-## Architecture
+Key Features
 
-`MAT vibration signal → validation → ML / physics → fusion → evidence assessment → LLM-guided investigation (when multiple safe actions exist) → reanalysis → RCA → operator report`
+- Machine Learning: LightGBM-based bearing fault classification.
+- Signal Processing: Vibration signal analysis and feature extraction.
+- Explainable AI: SHAP and LIME for model prediction explanations.
+- Physics-Based Evidence: Bearing fault frequency analysis and signal-based diagnostic evidence.
+- LLM Reasoning: Evidence-grounded diagnostic interpretation using Ollama.
+- Agentic AI: Dynamic investigation, evidence verification, root-cause hypotheses, and maintenance recommendations.
+- Interactive Dashboard: Separate Operator and Engineer/Researcher views.
+- Single-File Diagnosis: Upload one MATLAB ".mat" vibration recording for analysis.
 
-The LLM does **not** generate numerical diagnostic facts. It selects the next action only from the safety-approved action set. Deterministic tools produce the measurements and diagnoses.
+System Architecture
 
-## Agentic diagnostic reasoning
+MATLAB Vibration Signal
+          |
+          v
+   Signal Processing
+          |
+          v
+ Machine Learning (LightGBM)
+          |
+          v
+ Explainable AI (SHAP / LIME)
+          |
+          v
+ Physics-Based Evidence
+          |
+          v
+     LLM Reasoning
+          |
+          v
+    Agentic AI
+          |
+          v
+ Root Cause Analysis (RCA)
+          |
+          v
+ Maintenance Recommendations
 
-The LLM is a first-class diagnostic reasoner, not only a workflow selector. After validated evidence is available it selects the final case diagnosis, fault location, likely mechanism, possible root causes, and prioritized operator checks. A grounding verifier restricts the diagnosis to evidence-supported states; deterministic tools remain the source of numerical measurements.
+Technology Stack
 
-The project includes a local, Neo4j-compatible knowledge-graph schema under `Phase5_Agentic_AI/knowledge/`. The current research prototype keeps the graph local for reproducibility and can later be mapped to a Neo4j deployment.
+- Python
+- LightGBM
+- Scikit-learn
+- SHAP
+- LIME
+- NumPy and SciPy
+- Streamlit
+- Ollama (Qwen3 4B)
+- Plotly
 
-## Production model
+Fault Categories
 
-- Classifier: **LightGBM**
-- Model: `Phase5_Agentic_AI/tools/lightgbm_frozen.joblib`
-- Scaler: `Phase5_Agentic_AI/tools/feature_scaler.joblib`
-- LLM: **Ollama `qwen3:4b`** by default (latency-first local profile)
-- Input: MATLAB `.mat` bearing vibration recording
+The system is designed to classify three bearing conditions:
 
-## Important confidence semantics
+1. Healthy
+2. Inner Race Fault
+3. Outer Race Fault
 
-The release does **not** report a synthetic numerical case-level "final confidence". LightGBM probabilities are source-specific classifier probabilities; they are not probabilities that the final case-level resolution is correct. A case-level probability would require a separately validated calibration model, which is not part of this prototype.
+Explainability and Diagnostic Evidence
 
-The UI therefore reports the **resolution basis** instead, such as independent ML/physics agreement, strong-physics resolution, or `NO_CONFIRMED_FAULT`. Source-specific ML probabilities remain visible separately.
+The system uses SHAP and LIME to investigate feature contributions to ML predictions. Signal-processing measurements and physics-based evidence provide additional diagnostic support.
 
-For a `NO_CONFIRMED_FAULT` case, the system explicitly does **not** label the bearing Healthy. This result means that the available evidence did not establish a confirmed fault; it does not prove that the bearing is healthy.
+Model explanations indicate influential features; they do not independently prove the physical root cause of a bearing fault.
 
-## Run in VS Code / Windows
+Dataset Reference
 
-1. Open this folder in VS Code.
-2. Create the environment:
+The vibration recordings used during development and evaluation were obtained from:
 
-```powershell
-py -m venv .venv
-```
+- Dataset name: RollingElementBearingFaultDiagnosis-Data
+- Source / Institution: Mathworks Inc.
+- Official URL / DOI: https://github.com/mathworks/RollingElementBearingFaultDiagnosis-Data
 
-3. Install dependencies without activating the environment if PowerShell execution policy blocks activation:
+The original dataset files are not included in this GitHub repository. Please refer to the original source for dataset access, citation, and usage conditions.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+Installation and Setup (Windows)
 
-4. Make sure Ollama is installed and the model is available:
+1. Clone the repository
 
-```powershell
-ollama list
+git clone https://github.com/Shoaib-07/Agentic-AI-bearing-fault-diagnosis.git
+cd Agentic-AI-bearing-fault-diagnosis
+
+2. Create a virtual environment
+
+python -m venv .venv
+
+3. Install dependencies
+
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+4. Install and prepare Ollama
+
+Install Ollama and download the required model:
+
 ollama pull qwen3:4b
-```
 
-5. Start the dashboard:
+5. Run the dashboard
 
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run dashboard\app.py
-```
+.venv\Scripts\python.exe -m streamlit run dashboard/app.py
 
-Or double-click `run_dashboard.bat`.
+Open the dashboard at:
 
-6. Open `http://localhost:8501` and upload a `.mat` file.
+http://localhost:8501
 
-## Runtime and local inference
+Upload a ".mat" vibration recording to begin diagnosis.
 
-The previous release could take several minutes because Qwen3 14B was used with local CPU/RAM-heavy inference. This release changes the practical default to Qwen3 4B and uses bounded structured generation, disabled thinking mode where supported, model keep-alive, and cached MAT loading. Qwen3 14B remains an explicit option for higher-latency benchmarking.
+Project Structure
 
-The dashboard records per-action timing and total case runtime so latency can be audited instead of guessed.
+Agentic-AI-bearing-fault-diagnosis/
+│
+├── dashboard/
+├── Phase5_Agentic_AI/
+├── scripts/
+├── tests/
+│
+├── ARCHITECTURE.md
+├── SETUP_WINDOWS.md
+├── TESTING.md
+├── XAI_AND_DATA_POLICY.md
+├── requirements.txt
+└── README.md
 
-## Tests
+Evaluation and Metric Interpretation
 
-Run:
+The diagnostic workflow accepts one unlabeled ".mat" recording at a time. It reports the predicted fault, model probabilities, window-level predictions, signal measurements, and diagnostic explanations.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
+Accuracy, precision, recall, F1-score, and confusion matrix require independently verified ground-truth labels. Model probabilities and prediction consistency must not be interpreted as accuracy.
 
-The clean release includes production regression tests for model inference, agent eligibility/planning, terminalization, report generation, and confidence semantics.
+Research Scope and Limitations
 
-## Dataset
+This project is a research prototype for bearing condition assessment and maintenance decision support. Its diagnostic outputs and root-cause hypotheses should be verified through appropriate engineering inspection before maintenance decisions are made.
 
-The included `train_data` and `test_data` folders contain the original MATLAB recordings used by this research prototype. The release removes the intermediate Phase 3/Phase 4 analysis clutter and keeps the frozen production artifacts instead.
+Author
 
-The project is a research prototype and decision-support system. It does not directly control plant equipment. This update deliberately uses train-only grouped cross-validation; external test recordings are reserved for the user's independent evaluation.
+Md. Shoaib Ali
 
----
-
-## Explainable AI and data-use policy (updated release)
-
-The application follows **Data → Machine Learning (ML) → Agentic AI**. The Machine Learning (ML) runs the existing LightGBM model first, then provides SHAP, LIME and parameter-trend tools to the Agentic AI. The manager can dynamically request those tools based on the evidence.
-
-See [`XAI_AND_DATA_POLICY.md`](XAI_AND_DATA_POLICY.md) for the full architecture, interpretation safeguards, train-only grouped cross-validation methodology, installation and run instructions.
-
-**Test-data boundary:** `test_data/` is included unchanged for the user's independent evaluation. Development, training, explainability references and default tests use `train_data/` only. Test-data integration tests are skipped unless explicitly enabled with `RUN_EXTERNAL_TEST_DATA=1`.
-
-
-Evaluation metrics are **recording-level**: the model's aggregated prediction for each recording is compared with the independently supplied label. The mode reports accuracy, macro and weighted precision/recall/F1, confusion matrix, per-class metrics, and recording-level predictions. Unlabeled recordings remain diagnostic-only and cannot produce accuracy metrics.
-
-## ML metric interpretation
-
-The single-recording diagnostic workflow accepts one `.mat` recording. Accuracy, precision, recall, F1-score, and a confusion matrix for that uploaded recording cannot be computed unless independently verified ground-truth labels are available. The dashboard reports prediction probabilities, window-level class distribution, confidence/consistency and evidence instead; it must not label these as accuracy. Model-validation metrics, if shown, are clearly identified as model-level validation and not upload-specific.
+GitHub: "Shoaib-07" (https://github.com/Shoaib-07)
