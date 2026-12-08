@@ -1,34 +1,106 @@
-# Production Agent Architecture — Evidence-Driven Diagnostic Agent
+System Architecture
 
-## Core principle
+1. Overview
 
-The LLM is a first-class diagnostic reasoning component. It is not limited to selecting a tool. Deterministic diagnostic tools produce numerical evidence; the LLM interprets that evidence, decides when additional investigation is justified, makes the case-level diagnostic judgment, identifies fault location, infers a likely mechanism, separates inferred causes from causes requiring physical verification, and produces prioritized operator recommendations.
+The Agentic AI-Based Bearing Fault Diagnosis System combines machine learning, vibration signal processing, explainable AI, physics-based evidence, and LLM-driven reasoning to support bearing condition assessment.
 
-## Runtime architecture
+The system accepts one MATLAB ".mat" vibration recording at a time and processes the signal through a diagnostic workflow.
 
-1. Raw `.mat` signal is loaded and validated.
-2. LightGBM produces data-driven diagnostic evidence.
-3. Bearing-physics analysis produces independent characteristic-frequency evidence.
-4. Fusion reconciles the independent sources.
-5. Evidence quality and conservative stopping are evaluated.
-6. When evidence is uncertain/conflicting, the LLM planner can choose among scientifically eligible investigation actions.
-7. Reanalysis generates new numerical evidence and invalidates stale quality/stopping assessments.
-8. Once a safe terminal state is reached, the LLM diagnostic reasoner produces the final diagnostic judgment from the complete evidence state and knowledge graph.
-9. A grounding verifier rejects diagnoses unsupported by the evidence or inconsistent with a validated multi-window/fusion resolution.
-10. RCA and operator reporting consume the verified LLM judgment; deterministic fallback remains available if the local LLM is unavailable.
+2. Main Components
 
-## Knowledge graph
+2.1 Vibration Signal Input
 
-`Phase5_Agentic_AI/knowledge/diagnostic_knowledge.json` defines a stable node/relationship schema. `knowledge_graph.py` adds case-specific evidence nodes and relationships. The schema is intentionally compatible with a later Neo4j deployment while keeping the current prototype local and reproducible.
+- Accepts a MATLAB ".mat" recording.
+- Extracts the available vibration signal.
+- Reads relevant signal metadata, including sampling frequency where available.
 
-## Safety boundary
+2.2 Signal Processing and Feature Extraction
 
-The LLM cannot invent numerical measurements, select actions outside the eligible-action set, directly control equipment, or assert an unmeasured physical root cause as fact. Operator recommendations are decision support only.
+Processes the vibration signal and extracts diagnostic features, including:
 
-## LLM
+- Envelope RMS
+- Dominant Frequency
+- Kurtosis
+- Spectral Centroid
+- Peak Magnitude
 
-Default local model: Ollama `qwen3:4b` for the latency-first local hardware profile; Qwen3 14B remains supported for higher-latency benchmarking. The model is open-weight under Apache-2.0. The UI permits another locally installed Ollama model for benchmarking.
+2.3 Machine Learning
 
-## Model
+- Uses a trained LightGBM classifier.
+- Predicts Healthy, Inner Race Fault, or Outer Race Fault.
+- Produces class probabilities and window-level predictions.
 
-Production classifier candidate: LightGBM 4.6.0 with the existing standardized five-feature pipeline. Model selection remains subject to honest recording-level evaluation; no accuracy target is forced by data leakage or test contamination.
+2.4 Explainable AI
+
+- SHAP explains feature contributions to model predictions.
+- LIME provides local explanations for individual predictions.
+- Explanations are interpreted as model evidence, not proof of physical causation.
+
+2.5 Physics-Based Evidence
+
+Analyzes vibration characteristics and relevant bearing fault-frequency patterns to provide independent engineering evidence where the required bearing and operating parameters are available.
+
+2.6 LLM Reasoning
+
+Uses an LLM through Ollama to interpret the available diagnostic evidence and generate evidence-grounded explanations.
+
+2.7 Agentic AI Investigation
+
+The Agentic AI component coordinates diagnostic investigation, selects relevant analysis tools, evaluates available evidence, and develops root-cause hypotheses and maintenance recommendations.
+
+2.8 Dashboard
+
+Provides two interfaces:
+
+- Operator View: Diagnostic summary, signal visualization, condition trends, and maintenance recommendations.
+- Engineer/Researcher View: ML results, explainability, physics-based evidence, investigation details, and root-cause analysis.
+
+3. Diagnostic Workflow
+
+Single .mat Recording
+         |
+         v
+Signal Processing
+         |
+         v
+Feature Extraction
+         |
+         v
+LightGBM Prediction
+         |
+         v
+SHAP and LIME
+         |
+         v
+Physics-Based Analysis
+         |
+         v
+LLM Evidence Interpretation
+         |
+         v
+Agentic AI Investigation
+         |
+         v
+Root Cause Hypotheses
+         |
+         v
+Maintenance Recommendations
+
+4. Evidence Interpretation
+
+The system distinguishes between:
+
+- Model Evidence: Prediction probabilities and feature contributions.
+- Signal Evidence: Measured vibration characteristics.
+- Physics-Based Evidence: Fault-frequency and mechanical signatures.
+- Root-Cause Hypotheses: Possible physical explanations supported by available evidence.
+
+A feature that strongly influences a prediction is not automatically the physical cause of a fault.
+
+5. Important Limitations
+
+- Model confidence is not equivalent to diagnostic accuracy.
+- Accuracy, precision, recall, F1-score, and confusion matrix require verified ground-truth labels.
+- Physics-based interpretation depends on available bearing geometry, rotational speed, and signal quality.
+- LLM-generated explanations must remain grounded in measured evidence.
+- Maintenance recommendations are decision-support outputs and require engineering verification.
