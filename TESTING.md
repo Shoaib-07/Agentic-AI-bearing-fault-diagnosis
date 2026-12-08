@@ -1,40 +1,107 @@
-# Testing and evaluation policy
+Testing and Validation
 
-## Default development-safe test suite
+1. Purpose
 
-Run from the project root:
+This document describes the testing approach for the Agentic AI-Based Bearing Fault Diagnosis System.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -ra
-```
+Testing focuses on signal processing, machine learning inference, explainability, physics-based evidence, Agentic AI reasoning, and dashboard functionality.
 
-The default suite uses `train_data/` only and currently reports **35 passed, 11 skipped** in the build environment. The skipped tests are integration tests that require external `test_data/` recordings; they are intentionally skipped to preserve the user's independent evaluation boundary.
+2. Testing Areas
 
-Coverage includes:
+2.1 Signal Input
 
-- LightGBM model artifact and feature pipeline;
-- train-only feature reference generation;
-- Leave-One-Recording-Out grouped cross-validation asset validation;
-- per-recording predictions and probability semantics;
-- SHAP local/global explanation generation;
-- LIME local surrogate generation and aggregated fault-pattern reference;
-- healthy-reference feature trend analysis;
-- Agentic AI dynamic selection of SHAP, LIME and trend tools;
-- agent planning, safety eligibility and deterministic terminalization;
-- RCA and operator-report semantics.
+- Verify that supported MATLAB ".mat" recordings can be uploaded.
+- Check signal extraction and metadata handling.
+- Check handling of missing or invalid signal data.
 
-## Train-only evaluation metrics
+2.2 Feature Extraction
 
-Run:
+Verify the extraction of the following features:
 
-```powershell
-.\.venv\Scripts\python.exe scripts\build_train_only_evaluation.py
-```
+- Envelope RMS
+- Dominant Frequency
+- Kurtosis
+- Spectral Centroid
+- Peak Magnitude
 
-This script processes the `.mat` recordings under `train_data/` only. It uses Leave-One-Recording-Out cross-validation so all overlapping windows from one recording stay in one fold. It writes the internal grouped-CV metrics and per-recording predictions under `artifacts/train_only/`.
+2.3 Machine Learning
 
-These values are internal train-only cross-validation estimates. They are **not test-set metrics**.
+- Verify model and scaler loading.
+- Check prediction generation.
+- Check class-probability output.
+- Check window-level prediction handling.
+- Verify that inference does not depend on filenames.
 
-## External test data
+2.4 Explainable AI
 
-The `test_data/` directory is reserved for the user's independent evaluation after project delivery. Tests that read it are skipped by default. Do not set `RUN_EXTERNAL_TEST_DATA=1` until the user explicitly decides to evaluate those recordings.
+- Verify SHAP explanation generation.
+- Verify LIME local explanation generation.
+- Check feature names and class-index consistency.
+- Handle explanation errors without silently presenting fabricated results.
+
+2.5 Physics-Based Evidence
+
+- Verify signal and frequency calculations.
+- Check that required bearing and operating parameters are available.
+- Distinguish measured evidence from unsupported physical assumptions.
+
+2.6 LLM Reasoning
+
+- Check Ollama connectivity.
+- Verify the configured LLM is available.
+- Check that reasoning uses actual diagnostic evidence.
+- Verify fallback handling when the LLM is unavailable.
+
+2.7 Agentic AI
+
+- Check investigation execution.
+- Verify tool selection and evidence collection.
+- Check root-cause hypothesis generation.
+- Verify that recommendations are linked to available evidence.
+
+2.8 Dashboard
+
+- Check single-file upload.
+- Check Operator View.
+- Check Engineer/Researcher View.
+- Check signal plots and historical trends.
+- Check diagnostic report generation.
+
+3. Evaluation Metric Policy
+
+The single-file diagnostic workflow does not have an independently verified ground-truth label for every uploaded recording.
+
+Therefore, Accuracy, Precision, Recall, F1-score, and Confusion Matrix must not be presented as performance metrics for an individual unlabeled recording.
+
+Model validation metrics, when available, must be clearly identified as separate model-level evaluation results.
+
+4. Suggested Manual Testing
+
+1. Upload a valid Healthy recording.
+2. Upload a valid Inner Race Fault recording.
+3. Upload a valid Outer Race Fault recording.
+4. Rename a recording and verify that its prediction is not determined by its filename.
+5. Compare the extracted signal features across recordings.
+6. Check SHAP and LIME explanations.
+7. Review physics-based evidence.
+8. Verify the Agentic AI investigation and RCA.
+9. Check that historical analysis records are handled correctly.
+10. Restart the dashboard and check persistent history.
+
+5. Reporting Test Results
+
+Record the following for each test:
+
+Test| Result| Notes
+MATLAB file upload| Pass/Fail| 
+Signal extraction| Pass/Fail| 
+Feature extraction| Pass/Fail| 
+ML inference| Pass/Fail| 
+SHAP explanation| Pass/Fail| 
+LIME explanation| Pass/Fail| 
+Physics-based evidence| Pass/Fail| 
+LLM reasoning| Pass/Fail| 
+Agentic investigation| Pass/Fail| 
+Dashboard functionality| Pass/Fail| 
+
+Only report a test as passed after it has actually been executed.
